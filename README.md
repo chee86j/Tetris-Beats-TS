@@ -59,13 +59,31 @@ https://ts-tetris.onrender.com/
 
 # Getting Started
 
-To run this app locally, follow these steps:
+## Requirements
 
-Clone this repository to your local machine.
-Navigate to the project directory and install the required dependencies using npm install.
-Start the development server using 'vite'.
-Open your browser and navigate to http://localhost:5173 to play the game.
+- Node.js and npm
+- A local copy of this repository
 
+## Run the app
+
+From the project directory, install dependencies and start the Vite development server:
+
+```bash
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite (by default, http://localhost:5173/) in your browser.
+
+## Production build
+
+To check the TypeScript project and create an optimized production build, run:
+
+```bash
+npm run build
+```
+
+To serve that build locally, run `npm run preview` and open the URL printed by Vite.
 # Technologies Used
 
 ReactJS: The front-end of Tetris Beat TS is powered by ReactJS, enabling seamless user interactions and dynamic updates.
