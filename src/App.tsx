@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Board from "./components/Board";
 import UpcomingBlocks from "./components/UpcomingBlocks";
 import { useTetris } from "./hooks/useTetris";
@@ -13,10 +13,34 @@ import { CarouselComponent } from "./components/Carousel";
 import ReactAudioPlayer from "react-audio-player";
 import { ArrowLeftToLine, ArrowRightToLine } from "lucide-react";
 import "./index.css";
+import { LineClearStyle } from "./types";
+
+const LINE_CLEAR_SETTING_KEY = "tetris-line-clear-style";
+
+function readLineClearStyle(): LineClearStyle {
+  if (typeof window === "undefined") return "traditional";
+  try {
+    return window.localStorage.getItem(LINE_CLEAR_SETTING_KEY) === "modern"
+      ? "modern"
+      : "traditional";
+  } catch {
+    return "traditional";
+  }
+}
 
 function App() {
+  const [lineClearStyle, setLineClearStyle] = useState<LineClearStyle>(readLineClearStyle);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(LINE_CLEAR_SETTING_KEY, lineClearStyle);
+    } catch {
+      // The game remains usable when storage is unavailable.
+    }
+  }, [lineClearStyle]);
+
   const {
     board,
+    clearEffect,
     startGame,
     isPlaying,
     score,
@@ -31,7 +55,7 @@ function App() {
     hardDrop,
     totalLinesCleared,
     level,
-  } = useTetris();
+  } = useTetris(lineClearStyle);
 
   const handleMoveLeft = () => {
     dispatchBoardState({ type: "move", isPressingLeft: true });
@@ -77,6 +101,25 @@ function App() {
   return (
     <div className={`app`}>
       <CarouselComponent />
+      <div className="line-clear-settings" role="group" aria-label="Line-clear animation">
+        <span>Line clear</span>
+        <button
+          aria-pressed={lineClearStyle === "traditional"}
+          className={lineClearStyle === "traditional" ? "selected" : ""}
+          onClick={() => setLineClearStyle("traditional")}
+          type="button"
+        >
+          Traditional
+        </button>
+        <button
+          aria-pressed={lineClearStyle === "modern"}
+          className={lineClearStyle === "modern" ? "selected" : ""}
+          onClick={() => setLineClearStyle("modern")}
+          type="button"
+        >
+          Modern
+        </button>
+      </div>
       {isPlaying && (
         <div className="audio-controls">
           <button onClick={playPrevious}>
@@ -141,6 +184,7 @@ function App() {
                 }}
                 dropInterval={0}
                 tetrominoCellClassName="cell committed"
+                clearEffect={clearEffect}
               />
               {/* {!isPaused && ( */}
               <Controls

@@ -18,7 +18,7 @@ The completed row blinks to a light color and is then removed. There is no board
 - **Motion:** none; use a stepped blink rather than a transform.
 - **Feedback:** crisp and familiar, with minimal distraction.
 
-Illustrative CSS:
+The traditional flash is applied to the captured cells of each completed row for 250 ms.
 
 ```css
 .line-clear-traditional {
@@ -47,7 +47,7 @@ The modern treatment layers a brighter color/brightness shift with a small pop a
 - **Feedback:** more dramatic, while keeping singles, doubles, and triples comparatively clean.
 - **Particles:** optional follow-up; if added, use a small bounded count and keep them decorative.
 
-Illustrative CSS:
+The modern treatment runs for 600 ms. A four-line clear also shakes the inner playfield for 400 ms.
 
 ```css
 .line-clear-modern {
@@ -76,25 +76,20 @@ Illustrative CSS:
 
 These values are starting points, not a requirement to reproduce a particular commercial game's look. Keep the shake small and short so it does not obscure the board or interfere with controls. Apply the shake class to the inner playfield, not to an outer element that already animates its transform.
 
-## Recommended rollout
+## Implementation notes
 
-1. Ship the traditional flash first.
-2. Add a very small scale-Y pop to the modern row effect.
-3. Add the board shake only for a four-line clear.
-4. Consider particles only after the simpler effects are tested and still need more feedback.
-
-This keeps one-line clears snappy and makes a four-line clear feel special. If both styles become selectable, persist the player's choice using the project's existing settings approach; do not add a preference-storage dependency just for this effect.
+The Traditional/Modern selector is always visible, and the selected style is persisted with local storage. The modern row effect uses a subtle pop/fade; a four-line clear alone triggers the board shake. No particles are used.
 
 ## Implementation contract
 
 - Identify the number and positions of completed rows once, then derive score and board state from that result. Do not mutate a captured board from delayed callbacks.
 - Start the selected visual treatment for the affected rows. A four-line clear may also mark the board as shaking in modern mode.
-- Remove rows and settle the board exactly once when the visual effect completes. If the effect is interrupted, disabled, or reduced-motion is requested, complete the board update immediately instead of leaving gameplay stuck.
+- Compute the settled board and score exactly once, independently of the effect. Render a short-lived snapshot of each cleared row over that settled board; remove the snapshot when its effect duration ends. Restarting or superseding an effect clears its old snapshot without changing gameplay state.
 - Keep the clear state scoped to the current clear event so a later clear cannot inherit stale classes or callbacks.
 - Do not delay scoring or make it depend on animation frames. A missed animation must never lose a clear or award points twice.
-- Use `prefers-reduced-motion: reduce` to replace shaking/scaling with a brief high-contrast flash or immediate removal.
+- With `prefers-reduced-motion: reduce`, skip the decorative effect and remove the snapshot immediately; scoring and board state are unchanged.
 - Test single, double, triple, and four-line clears in both styles, including rapid consecutive clears, pause/restart during an effect, and reduced-motion behavior.
 
 ## Current implementation status
 
-As of this documentation change, these are design directions only. The game does not yet expose traditional/modern line-clear settings, and the CSS examples above are illustrative rather than wired into gameplay. Implementing the effect requires coordinating the board clear lifecycle with the rendered row animation before describing either style as available.
+Both styles are selectable and implemented for gravity locks and hard drops. The selection persists across reloads. Single, double, triple, and four-line clears share the same clear-and-score path, so animations never control scoring or row removal.

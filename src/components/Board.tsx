@@ -1,5 +1,5 @@
 import Cell from "./Cell";
-import { BoardShape, EmptyCell } from "../types";
+import { BoardShape, EmptyCell, LineClearEffect } from "../types";
 import { useEffect } from "react";
 
 interface Props {
@@ -8,6 +8,7 @@ interface Props {
   moveShapeDown: () => void;
   dropInterval: number;
   tetrominoCellClassName: string;
+  clearEffect?: LineClearEffect | null;
 }
 
 function Board({
@@ -16,6 +17,7 @@ function Board({
   moveShapeDown,
   dropInterval,
   tetrominoCellClassName,
+  clearEffect,
 }: Props) {
   useEffect(() => {
     const interval = setInterval(() => {
@@ -30,7 +32,9 @@ function Board({
   }, [isDropping, moveShapeDown, dropInterval]);
 
   return (
-    <div className="board">
+    <div
+      className={`board${clearEffect?.style === "modern" && clearEffect.isTetris ? " board-is-shaking" : ""}`}
+    >
       {currentBoard.map((row, rowIndex) => (
         <div className="row" key={`${rowIndex}`}>
           {row.map((cell, colIndex) => (
@@ -42,6 +46,22 @@ function Board({
                   ? `${tetrominoCellClassName} committed` // Apply both classes
                   : ""
               }
+            />
+          ))}
+        </div>
+      ))}
+      {clearEffect?.rows.map(({ index, cells }) => (
+        <div
+          aria-hidden="true"
+          className={`line-clear-row line-clear-${clearEffect.style}`}
+          key={`${clearEffect.id}-${index}`}
+          style={{ top: `${(index / 20) * 100}%` }}
+        >
+          {cells.map((cell, columnIndex) => (
+            <Cell
+              key={`${clearEffect.id}-${index}-${columnIndex}`}
+              type={cell}
+              className="clear-cell"
             />
           ))}
         </div>

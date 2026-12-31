@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Block,
   BlockShape,
@@ -6,6 +6,8 @@ import {
   EmptyCell,
   SHAPES,
   GhostBlock,
+  LineClearEffect,
+  LineClearStyle,
 } from "../types";
 import { useInterval } from "./useInterval";
 import {
@@ -40,7 +42,7 @@ function generateNextBlocks(numBlocks: number): Block[] {
   return blocks;
 }
 
-export function useTetris() {
+export function useTetris(lineClearStyle: LineClearStyle = "traditional") {
   const [score, setScore] = useState(0);
   const [upcomingBlocks, setUpcomingBlocks] = useState<Block[]>([]);
   const [isCommitting, setIsCommitting] = useState(false);
@@ -54,6 +56,8 @@ export function useTetris() {
   const [totalLinesCleared, setTotalLinesCleared] = useState(0);
   const [currentLevel, setCurrentLevel] = useState(0);
   const [isPressingDown, setIsPressingDown] = useState(false);
+  const [clearEffect, setClearEffect] = useState<LineClearEffect | null>(null);
+  const clearEffectId = useRef(0);
 
   const [
     { board, droppingRow, droppingColumn, droppingBlock, droppingShape },
@@ -74,6 +78,8 @@ export function useTetris() {
   const startGame = useCallback(() => {
     const startingBlocks = generateNextBlocks(6);
     setScore(0);
+    setLinesCleared(0);
+    setTotalLinesCleared(0);
     setUpcomingBlocks(startingBlocks);
     setIsCommitting(false);
     setIsPlaying(true);
@@ -82,6 +88,7 @@ export function useTetris() {
     setCurrentLevel(0);
     dispatchBoardState({ type: "start" });
     setHeldBlock(null);
+    setClearEffect(null);
   }, [dispatchBoardState]);
 
   const pressDown = useCallback(() => {
@@ -149,102 +156,48 @@ export function useTetris() {
     toast.success(`Cleared ${linesCleared} lines! Scored ${points} points!`);
   };
 
-  const commitPosition = useCallback(() => {
-    if (!hasCollisions(board, droppingShape, droppingRow + 1, droppingColumn)) {
-      setIsCommitting(false);
-      setTickSpeed(TickSpeed.Normal);
-      return;
-    }
-
-    const newBoard = structuredClone(board) as BoardShape;
+  const lockPiece = useCallback((finalRow: number) => {
+    const settledBoard = structuredClone(board) as BoardShape;
     addShapeToBoard(
-      newBoard,
-      droppingBlock,
-      droppingShape,
-      droppingRow,
-      droppingColumn
-    );
-
-    let numCleared = 0;
-    for (let row = BOARD_HEIGHT - 1; row >= 0; row--) {
-      if (newBoard[row].every((entry) => entry !== EmptyCell.Empty)) {
-        numCleared++;
-        newBoard.splice(row, 1);
-      }
-    }
-
-    const newUpcomingBlocks = structuredClone(upcomingBlocks) as Block[];
-    const newBlock = newUpcomingBlocks.pop() as Block;
-    newUpcomingBlocks.unshift(getRandomBlock());
-
-    if (hasCollisions(board, SHAPES[newBlock].shape, 0, 3)) {
-      setIsPlaying(false);
-      setTickSpeed(null);
-      setGameOver(true);
-    } else {
-      setTickSpeed(TickSpeed.Normal);
-    }
-    setUpcomingBlocks(newUpcomingBlocks);
-
-    const { points, linesCleared } = calculateScore(numCleared);
-
-    if (points > 0) {
-      notifyScore(points, linesCleared);
-    }
-
-    // Update the score here by adding the points earned from clearing lines
-    setScore((prevScore) => prevScore + points);
-    setLinesCleared((prevLines) => prevLines + numCleared);
-    setTotalLinesCleared((prevTotal) => prevTotal + numCleared);
-
-    dispatchBoardState({
-      type: "commit",
-      newBoard: [...getEmptyBoard(BOARD_HEIGHT - newBoard.length), ...newBoard],
-      newBlock,
-    });
-    setIsCommitting(false);
-  }, [
-    board,
-    dispatchBoardState,
-    droppingBlock,
-    droppingColumn,
-    droppingRow,
-    droppingShape,
-    upcomingBlocks,
-    calculateScore,
-  ]);
-
-  const hardDrop = useCallback(() => {
-    let finalRow = droppingRow;
-    while (!hasCollisions(board, droppingShape, finalRow + 1, droppingColumn)) {
-      finalRow++;
-    }
-    const newBoard = structuredClone(board) as BoardShape;
-    addShapeToBoard(
-      newBoard,
+      settledBoard,
       droppingBlock,
       droppingShape,
       finalRow,
       droppingColumn
     );
 
-    let numCleared = 0;
-    for (let row = BOARD_HEIGHT - 1; row >= 0; row--) {
-      if (newBoard[row].every((entry) => entry !== EmptyCell.Empty)) {
-        numCleared++;
+    const clearedRows = settledBoard.reduce<LineClearEffect["rows"]>(
+      (rows, row, index) => {
+        if (row.every((cell) => cell !== EmptyCell.Empty)) {
+          rows.push({ index, cells: [...row] });
+        }
+        return rows;
+      },
+      []
+    );
+    const clearedRowIndexes = new Set(clearedRows.map(({ index }) => index));
+    const remainingRows = settledBoard.filter(
+      (_, index) => !clearedRowIndexes.has(index)
+    );
+    const nextBoard = [
+      ...getEmptyBoard(BOARD_HEIGHT - remainingRows.length),
+      ...remainingRows,
+    ];
 
-        // Update newBoard with a special value to indicate cleared rows
-        newBoard[row] = new Array(10).fill("clearing-color");
-
-        // Schedule removal of row after animation
-        setTimeout(() => {
-          newBoard.splice(row, 1);
-          dispatchBoardState({
-            type: "commit",
-            newBoard: newBoard,
-            newBlock,
-          });
-        }, 1000);
+    if (clearedRows.length > 0) {
+      const reducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (!reducedMotion) {
+        clearEffectId.current += 1;
+        setClearEffect({
+          id: clearEffectId.current,
+          style: lineClearStyle,
+          rows: clearedRows,
+          isTetris: clearedRows.length === 4,
+        });
+      } else {
+        setClearEffect(null);
       }
     }
 
@@ -252,7 +205,7 @@ export function useTetris() {
     const newBlock = newUpcomingBlocks.pop() as Block;
     newUpcomingBlocks.unshift(getRandomBlock());
 
-    if (hasCollisions(board, SHAPES[newBlock].shape, 0, 3)) {
+    if (hasCollisions(nextBoard, SHAPES[newBlock].shape, 0, 3)) {
       setIsPlaying(false);
       setTickSpeed(null);
       setGameOver(true);
@@ -261,33 +214,55 @@ export function useTetris() {
     }
     setUpcomingBlocks(newUpcomingBlocks);
 
-    const { points, linesCleared } = calculateScore(numCleared);
-
-    if (points > 0) {
-      notifyScore(points, linesCleared);
-    }
-
-    // Update the score here by adding the points earned from clearing lines
+    const { points, linesCleared: scoredLines } = calculateScore(clearedRows.length);
+    if (points > 0) notifyScore(points, scoredLines);
     setScore((prevScore) => prevScore + points);
-    setLinesCleared((prevLines) => prevLines + numCleared);
-    setTotalLinesCleared((prevTotal) => prevTotal + numCleared);
-
-    dispatchBoardState({
-      type: "commit",
-      newBoard: [...getEmptyBoard(BOARD_HEIGHT - newBoard.length), ...newBoard],
-      newBlock,
-    });
+    setLinesCleared((prevLines) => prevLines + clearedRows.length);
+    setTotalLinesCleared((prevTotal) => prevTotal + clearedRows.length);
+    dispatchBoardState({ type: "commit", newBoard: nextBoard, newBlock });
     setIsCommitting(false);
   }, [
     board,
+    calculateScore,
     dispatchBoardState,
     droppingBlock,
     droppingColumn,
-    droppingRow,
     droppingShape,
+    lineClearStyle,
     upcomingBlocks,
-    calculateScore,
   ]);
+
+  const commitPosition = useCallback(() => {
+    if (!hasCollisions(board, droppingShape, droppingRow + 1, droppingColumn)) {
+      setIsCommitting(false);
+      setTickSpeed(TickSpeed.Normal);
+      return;
+    }
+    lockPiece(droppingRow);
+  }, [board, droppingColumn, droppingRow, droppingShape, lockPiece]);
+
+  const hardDrop = useCallback(() => {
+    if (!isPlaying || isCommitting) return;
+    let finalRow = droppingRow;
+    while (!hasCollisions(board, droppingShape, finalRow + 1, droppingColumn)) {
+      finalRow++;
+    }
+    lockPiece(finalRow);
+  }, [board, droppingColumn, droppingRow, droppingShape, isCommitting, isPlaying, lockPiece]);
+
+  useEffect(() => {
+    if (!clearEffect) return;
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const duration = reducedMotion
+      ? 0
+      : clearEffect.style === "traditional"
+        ? 250
+        : 600;
+    const timeout = window.setTimeout(() => setClearEffect(null), duration);
+    return () => window.clearTimeout(timeout);
+  }, [clearEffect]);
 
   const gameTick = useCallback(() => {
     if (isCommitting) {
@@ -491,6 +466,7 @@ export function useTetris() {
 
   return {
     board: renderedBoard,
+    clearEffect,
     startGame,
     isPlaying,
     score,

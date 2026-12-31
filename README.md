@@ -52,7 +52,7 @@ experience that's as unique as you are.
 
 - Improved the on-screen game controls with larger buttons and responsive positioning across mobile screen sizes.
 - Kept the on-screen controls visible while the game is paused.
-- Added a [line-clear effects design specification](docs/line-clear-effects.md) covering traditional and modern visual treatments. These effects are design proposals only and are not currently implemented as selectable gameplay features.
+- Added selectable traditional and modern line-clear effects. The choice is available during the game and saved in local storage; modern four-line clears include a brief board shake.
 
 # Try the Live Site
 https://ts-tetris.onrender.com/

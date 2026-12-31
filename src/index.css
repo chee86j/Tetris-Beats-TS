@@ -377,6 +377,125 @@ button {
   display: flex;
 }
 
+.board {
+  position: relative;
+}
+
+.line-clear-row {
+  position: absolute;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  width: 100%;
+  pointer-events: none;
+  transform-origin: center;
+}
+
+.line-clear-traditional .clear-cell {
+  animation: gb-flash 125ms steps(2, end) 2 forwards;
+}
+
+.line-clear-modern {
+  animation: modern-flash 600ms ease-out forwards;
+}
+
+.board-is-shaking {
+  animation: board-shake 400ms ease-out;
+}
+
+@keyframes gb-flash {
+  0%,
+  100% {
+    background-color: #fff;
+    filter: brightness(1.5);
+  }
+  50% {
+    background-color: transparent;
+    filter: brightness(1);
+  }
+}
+
+@keyframes modern-flash {
+  0% {
+    filter: brightness(1) saturate(1);
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  20% {
+    filter: brightness(2.5) saturate(1.7);
+    transform: scaleY(1.08);
+    opacity: 1;
+  }
+  60% {
+    filter: brightness(1.6) saturate(1.2);
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    filter: brightness(1);
+    transform: scaleY(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes board-shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-3px, 2px);
+  }
+  40% {
+    transform: translate(3px, -2px);
+  }
+  60% {
+    transform: translate(-2px, -1px);
+  }
+  80% {
+    transform: translate(2px, 1px);
+  }
+}
+
+.line-clear-settings {
+  position: fixed;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 0.5rem;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font: 600 0.75rem Arial, Helvetica, sans-serif;
+}
+
+.line-clear-settings button {
+  margin: 0;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 0.7rem;
+}
+
+.line-clear-settings button.selected {
+  border-color: #fff;
+  background: #fff;
+  color: #171717;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line-clear-traditional .clear-cell,
+  .line-clear-modern,
+  .board-is-shaking {
+    animation: none;
+  }
+}
+
 .held-piece {
   margin-top: 0;
   font-family: Arial, Helvetica, sans-serif;

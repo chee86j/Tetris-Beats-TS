@@ -18,6 +18,15 @@ export type CellOptions = Block | EmptyCell | typeof GhostBlock;
 
 export type BoardShape = CellOptions[][];
 
+export type LineClearStyle = "traditional" | "modern";
+
+export type LineClearEffect = {
+  id: number;
+  style: LineClearStyle;
+  rows: { index: number; cells: CellOptions[] }[];
+  isTetris: boolean;
+};
+
 export type BlockShape = boolean[][];
 
 type ShapesObj = {
