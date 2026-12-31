@@ -48,6 +48,12 @@ In Tetris Beat TS, customization is key. Craft your own experience by choosing y
 Whether you're chasing high scores or indulging in a moment of relaxation, Tetris Beat TS adapts to your desires, offering an
 experience that's as unique as you are.
 
+# Recent Updates
+
+- Improved the on-screen game controls with larger buttons and responsive positioning across mobile screen sizes.
+- Kept the on-screen controls visible while the game is paused.
+- Added a [line-clear effects design specification](docs/line-clear-effects.md) covering traditional and modern visual treatments. These effects are design proposals only and are not currently implemented as selectable gameplay features.
+
 # Try the Live Site
 https://ts-tetris.onrender.com/
 
