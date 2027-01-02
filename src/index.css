@@ -464,28 +464,20 @@ button {
   z-index: 5;
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.4rem;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  border-radius: 0.5rem;
-  background: rgba(0, 0, 0, 0.62);
+  gap: 0.5rem;
   color: #fff;
-  font: 600 0.75rem Arial, Helvetica, sans-serif;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.75rem;
+  font-weight: bold;
 }
 
 .line-clear-settings button {
   margin: 0;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid transparent;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-  font-size: 0.7rem;
 }
 
 .line-clear-settings button.selected {
-  border-color: #fff;
-  background: #fff;
-  color: #171717;
+  outline: 2px solid #e88a00;
+  outline-offset: 1px;
 }
 
 @media (prefers-reduced-motion: reduce) {
